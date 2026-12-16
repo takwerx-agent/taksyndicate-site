@@ -1,0 +1,68 @@
+name: Build check
+
+# Builds the site on every pull request and checks the pages in dist/. It never deploys.
+# No `environment:`, no repository secrets: the Cloudflare and community tokens stay in deploy.yml.
+# The only token is the PR's own read-only github.token, on the CloudTAK sync step (rate limit).
+# The community list needs COMMUNITY_TOKEN, so here it skips with a message and the page builds empty.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Same Typst as deploy.yml.
+      - name: Install Typst
+        run: |
+          D="$RUNNER_TEMP/typst-x86_64-unknown-linux-musl"
+          mkdir -p "$D"
+          if ! curl -fsSL --retry 3 https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_64-unknown-linux-musl.tar.xz | tar -xJ -C "$RUNNER_TEMP"; then
+            echo "Release download failed; using ghcr.io/typst/typst:v0.13.1"
+            cid=$(docker create ghcr.io/typst/typst:v0.13.1)
+            docker cp "$cid:/bin/typst" "$D/typst"
+            docker rm "$cid"
+          fi
+          echo "$D" >> "$GITHUB_PATH"
+          "$D/typst" --version
+
+      - run: npm ci
+
+      # A dependency PR with a known high or critical problem fails here.
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      # Same steps as deploy.yml (and `npm run build`), without the secrets. Keep the lists in line.
+      - name: Sync plugins
+        run: node scripts/sync-plugins.mjs
+
+      - name: Sync community accounts (skips, no token here)
+        run: node scripts/sync-community.mjs
+
+      - name: Sync CloudTAK catalog
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: node scripts/sync-cloudtak.mjs
+
+      - name: Build site
+        run: npx astro build
+
+      - name: Check the built pages
+        run: node scripts/check-dist.mjs
