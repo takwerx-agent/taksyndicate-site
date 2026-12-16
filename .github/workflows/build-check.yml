@@ -56,6 +56,9 @@ jobs:
       - name: Sync community accounts (skips, no token here)
         run: node scripts/sync-community.mjs
 
+      - name: Community avatars (no tokens)
+        run: node scripts/community-avatars.mjs
+
       - name: Sync CloudTAK catalog
         env:
           GH_API_TOKEN: ${{ github.token }}
