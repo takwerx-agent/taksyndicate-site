@@ -8,10 +8,10 @@
     "build": "astro build",
     "preview": "astro preview",
     "sync:plugins": "node scripts/sync-plugins.mjs",
-    "sync:community": "node scripts/sync-community.mjs",
+    "sync:community": "node scripts/sync-community.mjs && node scripts/community-avatars.mjs",
     "sync:cloudtak": "node scripts/sync-cloudtak.mjs",
-    "predev": "test -f src/data/plugins.json || node scripts/sync-plugins.mjs; test -f src/data/community.json || node scripts/sync-community.mjs; test -f src/data/cloudtak.json || node scripts/sync-cloudtak.mjs",
-    "prebuild": "node scripts/sync-plugins.mjs && node scripts/sync-community.mjs && node scripts/sync-cloudtak.mjs"
+    "predev": "test -f src/data/plugins.json || node scripts/sync-plugins.mjs; test -f src/data/community.json || (node scripts/sync-community.mjs && node scripts/community-avatars.mjs); test -f src/data/cloudtak.json || node scripts/sync-cloudtak.mjs",
+    "prebuild": "node scripts/sync-plugins.mjs && node scripts/sync-community.mjs && node scripts/community-avatars.mjs && node scripts/sync-cloudtak.mjs"
   },
   "keywords": [],
   "author": "",

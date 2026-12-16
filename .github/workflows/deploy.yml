@@ -57,10 +57,15 @@ jobs:
       - name: Sync plugins (no tokens)
         run: node scripts/sync-plugins.mjs
 
-      - name: Sync community accounts
+      # The only step with COMMUNITY_TOKEN. It writes JSON only and never runs sharp.
+      - name: Sync community accounts (token, JSON only)
         env:
           COMMUNITY_TOKEN: ${{ secrets.COMMUNITY_TOKEN }}
         run: node scripts/sync-community.mjs
+
+      # Runs sharp on other people's avatar images, so it has no token.
+      - name: Community avatars (no tokens)
+        run: node scripts/community-avatars.mjs
 
       - name: Sync CloudTAK catalog
         env:
